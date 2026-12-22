@@ -3,7 +3,7 @@ import { constants } from 'node:fs';
 import { readFile, mkdir, lstat, open, rename, unlink, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { homedir } from 'node:os';
-import { join } from 'node:path';
+import { join, posix, win32 } from 'node:path';
 import { dateBounds, modelsCsv, modelSummary, pageSize, rankSessions, readMission, sessionFilters, sessionModels, sessionSorts } from './local.mjs';
 import { ids, oneOf, record } from './model.mjs';
 const assets = new Map([
@@ -29,27 +29,75 @@ async function body(req) {
     }
     return record(JSON.parse(Buffer.concat(chunks).toString('utf8')));
 }
-const storage = () => join(homedir(), 'Library', 'Application Support', 'Copilot Usage');
+export function usageStorage(platform = process.platform, home = homedir(), env = process.env) {
+    const name = 'Copilot Usage';
+    if (platform === 'darwin') {
+        return { path: posix.join(home, 'Library', 'Application Support', name), label: `~/Library/Application Support/${name}` };
+    }
+    if (platform === 'linux') {
+        const xdg = env.XDG_DATA_HOME;
+        if (xdg && posix.isAbsolute(xdg))
+            return { path: posix.join(xdg, name), label: `$XDG_DATA_HOME/${name}` };
+        return { path: posix.join(home, '.local', 'share', name), label: `~/.local/share/${name}` };
+    }
+    if (platform === 'win32') {
+        const local = env.LOCALAPPDATA;
+        if (local && win32.isAbsolute(local) && win32.parse(local).root.length > 1) {
+            return { path: win32.join(local, name), label: `%LOCALAPPDATA%\\${name}` };
+        }
+        return { path: win32.join(home, 'AppData', 'Local', name), label: `%USERPROFILE%\\AppData\\Local\\${name}` };
+    }
+    throw new Error('Plateforme de stockage non prise en charge');
+}
 const languages = ['auto', 'fr', 'en'];
+const windows = process.platform === 'win32';
+function privatePermissions(stat) {
+    // On Windows the per-user Local AppData directory supplies the inherited ACL.
+    const uid = process.getuid?.();
+    return windows || (uid !== undefined && stat.uid === BigInt(uid) && (stat.mode & 63n) === 0n);
+}
 async function checkPrivateDirectory(path) {
-    const stat = await lstat(path);
-    if (!stat.isDirectory() || (stat.mode & 0o077) !== 0 || stat.uid !== process.getuid?.())
+    const stat = await lstat(path, { bigint: true });
+    if (!stat.isDirectory() || !privatePermissions(stat))
         throw new Error('Dossier non privé');
 }
 async function ensurePrivateDirectory(path) {
     await mkdir(path, { mode: 0o700, recursive: true });
     await checkPrivateDirectory(path);
 }
+async function openPrivateFile(path, flags) {
+    if (windows) {
+        try {
+            if (!(await lstat(path)).isFile())
+                throw new Error('Fichier non ordinaire');
+        }
+        catch (error) {
+            if (!(flags & constants.O_CREAT) || record(error)?.code !== 'ENOENT')
+                throw error;
+        }
+    }
+    const file = await open(path, windows ? flags : flags | constants.O_NOFOLLOW | constants.O_NONBLOCK, 0o600);
+    try {
+        const stat = await file.stat({ bigint: true });
+        const entry = windows ? await lstat(path, { bigint: true }) : stat;
+        if (!stat.isFile() || !privatePermissions(stat) || !entry.isFile() || entry.dev !== stat.dev || entry.ino !== stat.ino) {
+            throw new Error('Fichier non privé');
+        }
+        return { file, size: stat.size };
+    }
+    catch (error) {
+        await file.close();
+        throw error;
+    }
+}
 async function readLanguage() {
-    const directory = storage();
+    const { path: directory } = usageStorage();
     try {
         await checkPrivateDirectory(directory);
-        const file = await open(join(directory, 'language'), constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK);
+        const { file, size } = await openPrivateFile(join(directory, 'language'), constants.O_RDONLY);
         try {
-            const stat = await file.stat();
-            if (!stat.isFile() || (stat.mode & 0o077) !== 0 || stat.uid !== process.getuid?.() || stat.size > 4) {
+            if (size > 4n)
                 throw new Error('Préférence de langue invalide');
-            }
             const language = await file.readFile('utf8');
             if (!oneOf(language, languages))
                 throw new Error('Préférence de langue inconnue');
@@ -66,7 +114,7 @@ async function readLanguage() {
     }
 }
 async function saveLanguage(language) {
-    const directory = storage();
+    const { path: directory } = usageStorage();
     await ensurePrivateDirectory(directory);
     const temporary = join(directory, `.language-${randomUUID()}`);
     await writeFile(temporary, language, { flag: 'wx', mode: 0o600 });
@@ -78,21 +126,14 @@ async function saveLanguage(language) {
         throw error;
     }
 }
-export async function claimAutomaticRefresh(directory = storage()) {
+export async function claimAutomaticRefresh(directory = usageStorage().path) {
     const Store = process.getBuiltinModule('node:sqlite')?.DatabaseSync;
     if (!Store)
         throw new Error('SQLite indisponible');
     await ensurePrivateDirectory(directory);
     const path = join(directory, 'quota-refresh.sqlite3');
-    const file = await open(path, constants.O_CREAT | constants.O_RDWR | constants.O_NOFOLLOW | constants.O_NONBLOCK, 0o600);
-    try {
-        const stat = await file.stat();
-        if (!stat.isFile() || (stat.mode & 0o077) !== 0 || stat.uid !== process.getuid?.())
-            throw new Error('Bail non privé');
-    }
-    finally {
-        await file.close();
-    }
+    const { file } = await openPrivateFile(path, constants.O_CREAT | constants.O_RDWR);
+    await file.close();
     const db = new Store(path);
     try {
         // SQLite releases this lock when the connection closes, even if the extension is killed.
@@ -107,7 +148,7 @@ export async function claimAutomaticRefresh(directory = storage()) {
     return () => db.close();
 }
 async function saveReport(data, format = 'diagnostic') {
-    const path = storage();
+    const { path } = usageStorage();
     await ensurePrivateDirectory(path);
     const file = `copilot-usage-${format}-${new Date().toISOString().replaceAll(':', '-')}.${format === 'models' ? 'csv' : 'json'}`;
     await writeFile(join(path, file), format === 'models' ? data : `${data}\n`, { flag: 'wx', mode: 0o600 });
@@ -115,6 +156,7 @@ async function saveReport(data, format = 'diagnostic') {
 }
 export async function startServer(diagnostic, persist = saveReport) {
     const token = `/${randomUUID()}/`;
+    const save = async (data, format) => ({ file: await persist(data, format), directory: usageStorage().label });
     let preview;
     let activePage;
     let revision = 0;
@@ -253,7 +295,7 @@ export async function startServer(diagnostic, persist = saveReport) {
                     return respond(200, { modelCsv: page.csv });
                 }
                 if (action === 'model-csv-save' && page.csv)
-                    return respond(200, { file: await persist(page.csv, 'models') });
+                    return respond(200, await save(page.csv, 'models'));
                 return respond(400, { error: 'INPUT' });
             }
             else if (action === 'compare')
@@ -263,8 +305,7 @@ export async function startServer(diagnostic, persist = saveReport) {
                 return respond(200, { preview });
             }
             else if (action === 'save' && preview) {
-                const file = await persist(preview);
-                return respond(200, { file });
+                return respond(200, await save(preview));
             }
             else
                 return respond(400, { error: 'INPUT' });

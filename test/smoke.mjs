@@ -10,11 +10,14 @@ import { chromium } from 'playwright-core';
 
 test('install, activate the installed bundle with a simulated SDK, exercise 320 px UI and restore', async t => {
     const home = await mkdtemp(join(tmpdir(), 'copilot-usage-install-'));
-    const previousHome = process.env.HOME;
-    process.env.HOME = home;
+    const env = { HOME: home, USERPROFILE: home, XDG_DATA_HOME: join(home, 'data'), LOCALAPPDATA: join(home, 'local') };
+    const original = Object.entries(env).map(([name]) => [name, process.env[name]]);
+    Object.assign(process.env, env);
     t.after(() => {
-        if (previousHome === undefined) delete process.env.HOME;
-        else process.env.HOME = previousHome;
+        for (const [name, value] of original) {
+            if (value === undefined) delete process.env[name];
+            else process.env[name] = value;
+        }
     });
     t.after(() => rm(home, { recursive: true }));
     const dir = join(home, 'extensions', 'copilot-usage');
@@ -79,7 +82,11 @@ test('install, activate the installed bundle with a simulated SDK, exercise 320 
     await post({ action: 'rank', sort: 'credits', page: 0 });
     assert.equal((await post({ action: 'models', pageKey, alias: 1 })).status, 409);
     assert.equal((await post({ action: 'rank', sort: 'credits', page: 0, filters: { alias: -1 } })).status, 400);
-    const executablePath = process.env.CHROME_PATH || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+    const executablePath = process.env.CHROME_PATH || {
+        darwin: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+        linux: '/usr/bin/chromium',
+        win32: join(process.env.ProgramFiles || 'C:\\Program Files', 'Google', 'Chrome', 'Application', 'chrome.exe'),
+    }[process.platform];
     const browser = await chromium.launch({ executablePath });
     let releaseStartup = () => {};
     const startupGate = new Promise(resolve => { releaseStartup = resolve; });
@@ -334,7 +341,18 @@ test('install, activate the installed bundle with a simulated SDK, exercise 320 
         await english.getByRole('button', { name: 'Calculate local summary' }).click();
         await english.getByText('2 of 2 selected sessions have usable calls.').waitFor();
         await english.getByRole('button', { name: 'Preview CSV for displayed groups' }).click();
-        await english.getByRole('button', { name: 'Save CSV locally' }).waitFor();
+        await english.getByRole('button', { name: 'Save CSV locally' }).click();
+        const [csvRoot, csvLabel] = {
+            darwin: [join(home, 'Library', 'Application Support'), '~/Library/Application Support/Copilot Usage'],
+            linux: [env.XDG_DATA_HOME, '$XDG_DATA_HOME/Copilot Usage'],
+            win32: [env.LOCALAPPDATA, '%LOCALAPPDATA%\\Copilot Usage'],
+        }[process.platform];
+        const saved = english.getByRole('status').filter({ hasText: `Saved in ${csvLabel}:` });
+        await saved.waitFor();
+        const [file] = (await saved.textContent()).match(/copilot-usage-models-[\w.-]+\.csv$/);
+        const csv = await readFile(join(csvRoot, 'Copilot Usage', file), 'utf8');
+        assert.equal(csv, await english.locator('#model-csv-text').textContent());
+        assert.doesNotMatch(csv, /modele-demo|fixture/);
         mission = displayState.mission;
         await english.reload();
         await english.getByRole('heading', { name: 'Active mission' }).waitFor();

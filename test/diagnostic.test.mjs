@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdtemp, rm, stat } from 'node:fs/promises';
+import { mkdtemp, rm, stat, symlink } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { setImmediate } from 'node:timers/promises';
@@ -8,7 +8,7 @@ import { test } from 'node:test';
 import { context, fixtureQuota, quota, compare, quotaWindow, usage } from '../dist/adapters.mjs';
 import { Diagnostic } from '../dist/diagnostic.mjs';
 import { failure, report } from '../dist/model.mjs';
-import { claimAutomaticRefresh } from '../dist/server.mjs';
+import { claimAutomaticRefresh, usageStorage } from '../dist/server.mjs';
 
 const now = Date.parse('2026-12-22T06:00:00Z');
 const secret = 'FAKE_SECRET_DO_NOT_EXPORT';
@@ -314,6 +314,24 @@ test('visible startup can read immediately, but clearing during the lease cannot
     assert.equal(calls, 3);
 });
 
+test('storage uses per-user directories without interpreting relative overrides in the working directory', () => {
+    assert.deepEqual(usageStorage('darwin', '/home/demo', {}), {
+        path: '/home/demo/Library/Application Support/Copilot Usage', label: '~/Library/Application Support/Copilot Usage',
+    });
+    assert.equal(usageStorage('linux', '/home/demo', { XDG_DATA_HOME: '/home/demo/data' }).path, '/home/demo/data/Copilot Usage');
+    assert.equal(usageStorage('linux', '/home/demo', { XDG_DATA_HOME: 'relative' }).path, '/home/demo/.local/share/Copilot Usage');
+    assert.equal(usageStorage('win32', 'C:\\Users\\demo', { LOCALAPPDATA: 'D:\\Profile Data' }).path, 'D:\\Profile Data\\Copilot Usage');
+    assert.equal(usageStorage('win32', 'C:\\Users\\demo', { LOCALAPPDATA: '\\relative' }).path, 'C:\\Users\\demo\\AppData\\Local\\Copilot Usage');
+});
+
+test('the automatic refresh lock refuses a linked storage directory', async t => {
+    const directory = await mkdtemp(join(tmpdir(), 'copilot-usage-redirect-'));
+    t.after(() => rm(directory, { recursive: true }));
+    const link = join(directory, 'redirect');
+    await symlink(directory, link, 'junction');
+    await assert.rejects(claimAutomaticRefresh(link), /Dossier non privé/);
+});
+
 test('the private cross-process lock only defers while held and is released on process exit', async t => {
     const directory = await mkdtemp(join(tmpdir(), 'copilot-usage-lease-'));
     t.after(() => rm(directory, { recursive: true }));
@@ -334,7 +352,7 @@ test('the private cross-process lock only defers while held and is released on p
     const release = await claimAutomaticRefresh(directory);
     assert.equal(typeof release, 'function');
     try {
-        assert.equal((await stat(path)).mode & 0o777, 0o600);
+        if (process.platform !== 'win32') assert.equal((await stat(path)).mode & 0o777, 0o600);
         assert.equal(probe(), 'busy');
     } finally {
         release();

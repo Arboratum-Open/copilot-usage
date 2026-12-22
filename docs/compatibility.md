@@ -1,5 +1,15 @@
 # Compatibilité
 
+| Plateforme | Niveau de validation du stockage portable |
+|---|---|
+| macOS arm64 | Suite Node et Chrome ; installation locale du paquet et ouverture avec le runtime Copilot officiel. La préférence et le CSV utilisent le dossier macOS existant. |
+| Linux arm64 | Suite Node et Chromium sous Docker, avec SDK simulé et bases SQLite de test : verrou interprocessus, langue, sessions et missions, et enregistrement du CSV. Pas de recette dans l’app Desktop native. |
+| Windows | La résolution du dossier utilisateur est testée. Les binaires Windows de Node 24 et 26 n’ont pas démarré sous Wine sur cet hôte ; le stockage en conditions réelles et la recette Desktop native restent à vérifier. |
+
+Pour une recette hors de Desktop, exécuter `npm test` puis `npm run smoke` avec Chromium ou Chrome (`CHROME_PATH` si nécessaire). Cette recette ne valide ni les droits de l’app installée, ni le format des bases créées par une autre version de Desktop.
+
+## Hôte Desktop de référence
+
 | Composant | Vérification sur le Mac de référence |
 |---|---|
 | Desktop | Version `1.8.0`, hôte macOS local, Apple M4 Pro / arm64. La session a chargé le fournisseur utilisateur. Mode protégé/isolé de l’application : inconnu. |

@@ -19,8 +19,8 @@ const english = {
     'Sessions de la mission': 'Mission sessions',
     'Voir le classement': 'View session ranking',
     'Classement des sessions locales': 'Local session ranking',
-    'Totaux par session enregistrés par Desktop sur ce Mac, hors sessions distantes et dérivées. Les crédits sont des sous-totaux enregistrés ; leur couverture peut être incomplète. Aucun lien avec le quota du compte.':
-        'Per-session totals stored by Desktop on this Mac, excluding remote and forked sessions. Credit subtotals may be incomplete and are separate from the account quota.',
+    'Totaux par session enregistrés par Desktop sur cette machine, hors sessions distantes et dérivées. Les crédits sont des sous-totaux enregistrés ; leur couverture peut être incomplète. Aucun lien avec le quota du compte.':
+        'Per-session totals stored by Desktop on this computer, excluding remote and forked sessions. Credit subtotals may be incomplete and are separate from the account quota.',
     'Les dates filtrent la dernière activité dans votre fuseau horaire, pas la période de consommation. Le modèle sélectionne les sessions où un appel identifié l’a utilisé. Les totaux couvrent toujours toute la session.':
         'Dates filter last activity in your time zone, not when usage occurred. The model filter matches sessions with an identified call to that model. Totals always cover the entire session.',
     'N° de session': 'Session number',
@@ -163,7 +163,7 @@ const english = {
     'En pause · relevé interrompu': 'Paused · reading interrupted',
     'Quota restant indisponible : actualisation interrompue.': 'Remaining quota unavailable: refresh interrupted.',
     'Lecture des événements locaux…': 'Reading local events…',
-    'Enregistré dans Library/Application Support/Copilot Usage : {file}': 'Saved in Library/Application Support/Copilot Usage: {file}',
+    'Enregistré dans {directory} : {file}': 'Saved in {directory}: {file}',
     'Terminé.': 'Done.',
     'Lecture locale interrompue.': 'Local read interrupted.',
     'Ventilation interrompue. Rechargez la page de sessions.': 'Breakdown interrupted. Reload the sessions page.',

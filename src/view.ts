@@ -540,7 +540,7 @@ async function run(action: string, fields: Record<string, unknown> = {}) {
     }
     message.textContent = t('Lecture locale en cours…');
     try {
-        const reply: { file?: string; ranking?: SessionPage;
+        const reply: { file?: string; directory?: string; ranking?: SessionPage;
             pageKey?: string; detail?: SessionDetail; summary?: ModelSummary; modelCsv?: string } = await postAction(action, fields);
         if (closed) return;
         if (reply.ranking) showRanking(reply.ranking, typeof fields.page === 'number' ? fields.page : 0, reply.pageKey);
@@ -551,7 +551,9 @@ async function run(action: string, fields: Record<string, unknown> = {}) {
             get('model-csv').hidden = false;
             get('model-csv-text').focus();
         }
-        message.textContent = reply.file ? t('Enregistré dans Library/Application Support/Copilot Usage : {file}', { file: reply.file }) :
+        message.textContent = reply.file && reply.directory ? t('Enregistré dans {directory} : {file}', {
+            file: reply.file, directory: reply.directory,
+        }) :
             t('Terminé.');
     } catch {
         if (!closed) {

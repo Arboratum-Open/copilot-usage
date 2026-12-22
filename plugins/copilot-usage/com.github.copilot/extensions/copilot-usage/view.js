@@ -565,7 +565,9 @@ async function run(action, fields = {}) {
             get('model-csv').hidden = false;
             get('model-csv-text').focus();
         }
-        message.textContent = reply.file ? t('Enregistré dans Library/Application Support/Copilot Usage : {file}', { file: reply.file }) :
+        message.textContent = reply.file && reply.directory ? t('Enregistré dans {directory} : {file}', {
+            file: reply.file, directory: reply.directory,
+        }) :
             t('Terminé.');
     }
     catch {
