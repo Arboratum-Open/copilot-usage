@@ -1,0 +1,4 @@
+/node_modules/
+/dist/
+copilot-usage-diagnostic-*.json
+copilot-usage-models-*.csv

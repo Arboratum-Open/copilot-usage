@@ -1,0 +1,18 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "copilot-usage",
+  "description": "Copilot Usage: a macOS dashboard for quota, session and mission usage in the GitHub Copilot app.",
+  "version": "0.1.0",
+  "author": {
+    "name": "Arboratum Open",
+    "url": "https://github.com/Arboratum-Open"
+  },
+  "repository": "https://github.com/Arboratum-Open/copilot-usage",
+  "license": "MIT",
+  "keywords": ["canvas", "copilot", "usage"],
+  "extensions": {
+    "com.github.copilot": {
+      "logo": "assets/preview.png"
+    }
+  }
+}

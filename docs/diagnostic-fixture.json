@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "generatedAt": "2026-01-01T12:00:00.000Z",
+  "mode": "fixture",
+  "runtime": {"platform": "darwin", "arch": "arm64", "desktop": null, "cli": null, "sdk": null, "node": null},
+  "authorityKind": "unknown",
+  "checks": [
+    {"id":"D01","source":"canvas.lifecycle","state":"not_run","durationMs":null,"checkedAt":null,"lastSuccessAt":null,"observedAt":null,"unit":null,"scope":null,"errorCode":null,"flags":[]},
+    {"id":"D02","source":"canvas.context","state":"not_run","durationMs":null,"checkedAt":null,"lastSuccessAt":null,"observedAt":null,"unit":null,"scope":null,"errorCode":null,"flags":[]},
+    {"id":"D03","source":"session.quota.get","state":"partial","durationMs":12,"checkedAt":"2026-01-01T12:00:00.000Z","lastSuccessAt":"2026-01-01T12:00:00.000Z","observedAt":"2026-01-01T12:00:00.000Z","unit":"ai_credits","scope":"user","errorCode":null,"flags":["consumed","cycle_start","cycle_end"]},
+    {"id":"D04","source":"session.quota.refresh","state":"not_run","durationMs":null,"checkedAt":null,"lastSuccessAt":null,"observedAt":null,"unit":null,"scope":null,"errorCode":null,"flags":[]},
+    {"id":"D05","source":"account.getQuota","state":"absent","durationMs":1,"checkedAt":"2026-01-01T12:00:00.000Z","lastSuccessAt":null,"observedAt":null,"unit":null,"scope":null,"errorCode":"NO_HOST_CLIENT","flags":[]},
+    {"id":"D06","source":"session.quota_observation","state":"not_run","durationMs":null,"checkedAt":null,"lastSuccessAt":null,"observedAt":null,"unit":null,"scope":null,"errorCode":null,"flags":[]},
+    {"id":"D07","source":"session.usage.getMetrics","state":"not_run","durationMs":null,"checkedAt":null,"lastSuccessAt":null,"observedAt":null,"unit":null,"scope":null,"errorCode":null,"flags":[]},
+    {"id":"D08","source":"session.metadata.contextInfo","state":"not_run","durationMs":null,"checkedAt":null,"lastSuccessAt":null,"observedAt":null,"unit":null,"scope":null,"errorCode":null,"flags":[]},
+    {"id":"D09","source":"sqlite.local","state":"not_run","durationMs":null,"checkedAt":null,"lastSuccessAt":null,"observedAt":null,"unit":null,"scope":null,"errorCode":null,"flags":[]},
+    {"id":"D10","source":"session.gitHubAuth.getStatus","state":"not_run","durationMs":null,"checkedAt":null,"lastSuccessAt":null,"observedAt":null,"unit":null,"scope":null,"errorCode":null,"flags":[]},
+    {"id":"D11","source":"github.manual","state":"not_run","durationMs":null,"checkedAt":null,"lastSuccessAt":null,"observedAt":null,"unit":null,"scope":null,"errorCode":null,"flags":[]},
+    {"id":"D12","source":"canvas.cleanup","state":"not_run","durationMs":null,"checkedAt":null,"lastSuccessAt":null,"observedAt":null,"unit":null,"scope":null,"errorCode":null,"flags":[]}
+  ],
+  "comparison": "not_checked",
+  "decision": "D",
+  "reason": "IDENTITY_OR_INDIVIDUAL_LIMIT_UNVERIFIED"
+}

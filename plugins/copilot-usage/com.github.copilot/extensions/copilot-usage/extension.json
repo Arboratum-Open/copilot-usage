@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "initialization": "module",
+  "canvases": [
+    {
+      "id": "copilot-usage",
+      "displayName": "Copilot Usage",
+      "description": "Copilot quota and active session or mission usage. Quota Copilot et consommation de la session ou mission active.",
+      "inputSchema": {"type":"object","properties":{"mode":{"enum":["fixture","real"]}},"additionalProperties":false},
+      "actions": [
+        {
+          "name": "verify_local",
+          "description": "Exécute le diagnostic local et renvoie seulement son résumé expurgé."
+        }
+      ]
+    }
+  ]
+}

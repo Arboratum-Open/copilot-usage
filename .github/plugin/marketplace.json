@@ -1,0 +1,12 @@
+{
+  "name": "arboratum-open",
+  "owner": { "name": "Arboratum Open" },
+  "plugins": [
+    {
+      "name": "copilot-usage",
+      "description": "Copilot Usage: a macOS dashboard for quota, session and mission usage in the GitHub Copilot app.",
+      "version": "0.1.0",
+      "source": "./plugins/copilot-usage"
+    }
+  ]
+}

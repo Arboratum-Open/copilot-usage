@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="fr">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Usage</title>
+    <link rel="stylesheet" href="style.css">
+    <script type="module" src="view.js"></script>
+</head>
+<body>
+    <header class="dashboard-header">
+        <div class="card-heading">
+            <p class="eyebrow" data-i18n>Tableau de bord</p>
+            <label class="language-choice"><span data-i18n>Langue</span>
+                <select id="language" disabled>
+                    <option value="auto" data-i18n>Automatique</option>
+                    <option value="fr" lang="fr">Français</option>
+                    <option value="en" lang="en">English</option>
+                </select>
+            </label>
+        </div>
+        <h1>Copilot Usage</h1>
+        <div class="actions">
+            <button type="button" id="refresh" class="primary-button" data-i18n>Actualiser le quota GitHub</button>
+        </div>
+        <p id="message" role="status"></p>
+        <p id="language-message" class="card-note" role="status"></p>
+    </header>
+    <main>
+        <section class="dashboard-card quota-card" aria-labelledby="quota-window-title">
+            <div class="card-heading">
+                <h2 id="quota-window-title" data-i18n>Quota Copilot</h2>
+                <span id="auto-refresh-status" class="badge" role="status">Auto · 5 min</span>
+            </div>
+            <p id="quota-used" hidden></p>
+            <progress id="quota-gauge" max="100" aria-label="Part restante du quota Copilot" data-i18n-label hidden></progress>
+            <p id="quota-window" role="status" data-i18n>En attente du premier relevé.</p>
+            <p id="quota-freshness" class="card-note"></p>
+        </section>
+        <section class="dashboard-card" aria-labelledby="session-title">
+            <h2 id="session-title" data-i18n>Session active</h2>
+            <dl id="session-metrics" class="metric-grid">
+                <div><dt data-i18n>Tokens cumulés</dt><dd id="session-tokens">—</dd></div>
+                <div><dt data-i18n>AI Credits mesurés</dt><dd id="session-credits">—</dd></div>
+                <div class="context-metric">
+                    <dt id="session-context-label" data-i18n>Contexte occupé</dt>
+                    <dd id="session-context">—</dd>
+                    <dd><meter id="context-gauge" class="context-gauge" min="0" max="100" aria-labelledby="session-context-label" hidden></meter></dd>
+                    <dd id="context-detail" class="card-note"></dd>
+                </div>
+            </dl>
+            <p id="session-status" class="card-note" role="status" data-i18n>Lecture locale de la session…</p>
+            <div id="mission" hidden>
+                <dl class="metric-grid">
+                    <div><dt data-i18n>Tokens cumulés</dt><dd id="mission-tokens">—</dd></div>
+                    <div><dt data-i18n>AI Credits mesurés</dt><dd id="mission-credits">—</dd></div>
+                </dl>
+                <p id="mission-status" class="card-note"></p>
+                <ul id="mission-sessions" aria-label="Sessions de la mission" data-i18n-label></ul>
+            </div>
+            <button type="button" id="open-local-sessions" class="link-button"><span data-i18n>Voir le classement</span> <span aria-hidden="true">→</span></button>
+        </section>
+        <details id="local-sessions">
+            <summary data-i18n>Classement des sessions locales</summary>
+            <p data-i18n>Totaux par session enregistrés par Desktop sur ce Mac, hors sessions distantes et dérivées.
+                Les crédits sont des sous-totaux enregistrés ; leur couverture peut être incomplète. Aucun lien avec le quota du compte.</p>
+            <form id="rank-filters">
+                <p data-i18n>Les dates filtrent la dernière activité dans votre fuseau horaire, pas la période de consommation.
+                    Le modèle sélectionne les sessions où un appel identifié l’a utilisé. Les totaux couvrent toujours toute la session.</p>
+                <label><span data-i18n>N° de session</span> <input id="rank-alias" type="number" step="1" min="1" max="9007199254740991"></label>
+                <label><span data-i18n>Dernière activité depuis</span> <input id="rank-from" type="date"></label>
+                <label><span data-i18n>Dernière activité jusqu’au</span> <input id="rank-through" type="date"></label>
+                <label><span data-i18n>Modèle exact</span> <input id="rank-model" type="text" maxlength="96" autocomplete="off" spellcheck="false"></label>
+                <label><span data-i18n>Projet Desktop</span> <select id="rank-project">
+                    <option value="" data-i18n>Tous</option>
+                    <option value="number" data-i18n>Par numéro</option>
+                    <option value="unassigned" data-i18n>Non attribué</option>
+                    <option value="multiple" data-i18n>Plusieurs projets</option>
+                </select></label>
+                <label id="rank-project-field" hidden><span data-i18n>N° de projet</span> <input id="rank-project-number" type="number" step="1" min="1" max="9007199254740991"></label>
+                <label><span data-i18n>Trier par</span> <select id="session-sort">
+                    <option value="tokens" data-i18n>Tokens</option>
+                    <option value="credits" data-i18n>Crédits enregistrés</option>
+                    <option value="activity" data-i18n>Dernière activité</option>
+                </select></label>
+                <button type="submit" id="rank-load" data-i18n>Charger les sessions</button>
+                <button type="button" id="rank-reset" data-i18n>Réinitialiser les filtres</button>
+            </form>
+            <p id="rank-status" role="status" data-i18n>Aucune lecture effectuée.</p>
+            <ol id="rank-rows" hidden></ol>
+            <div id="rank-pagination" class="actions" hidden>
+                <button type="button" id="rank-prev" data-i18n>Page précédente</button>
+                <button type="button" id="rank-next" data-i18n>Page suivante</button>
+            </div>
+            <section id="model-overview" hidden>
+                <h2 data-i18n>Synthèse des modèles et du cache</h2>
+                <p data-i18n>Événements locaux identifiés de toutes les sessions sélectionnées, pas seulement la page affichée.
+                    Facultatif : filtrez leurs appels horodatés dans votre fuseau horaire. Les totaux du classement ne changent pas.</p>
+                <form id="model-filters">
+                    <label><span data-i18n>Appels depuis</span> <input id="model-from" type="date"></label>
+                    <label><span data-i18n>Appels jusqu’au</span> <input id="model-through" type="date"></label>
+                    <button type="submit" id="model-load" data-i18n>Calculer la synthèse locale</button>
+                </form>
+                <p id="model-status" role="status"></p>
+                <ol id="model-groups"></ol>
+                <button type="button" id="model-export" data-i18n hidden>Aperçu CSV des groupes affichés</button>
+                <div id="model-csv" hidden>
+                    <p data-i18n>Les noms de modèles sont remplacés par des numéros. Les cellules inconnues sont vides.</p>
+                    <pre id="model-csv-text" tabindex="0"></pre>
+                    <button type="button" id="model-save" data-i18n>Enregistrer le CSV localement</button>
+                </div>
+            </section>
+        </details>
+    </main>
+</body>
+</html>
